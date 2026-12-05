@@ -69,15 +69,38 @@ Tabletop Melody 是一个把身边的声音编成曲子的**编曲智能体**。
 
 ## 可选的模型接入
 
-编曲智能体默认使用离线规则。展开「模型接入」，可以填模型地址、API Key 和模型 ID。保存设置时保持离线。地址和模型名记在浏览器中，API Key 只在当前页面中有效。手动切到「大模型」并点「生成对比」后，才会发请求。
+### 从卡农开始试一次
 
-模型根据指令、选段范围和轨道摘要给出结构化改编计划。页面校验计划后用本机音频引擎渲染对比，模型请求包含指令及轨道摘要，音频留在本机。人声修音按可保存的本地工作流执行。浏览器直连需要接口允许跨域访问，也可使用 `tools/server.mjs` 提供的本机转发。
+1. **打开本机工作台。** 安装 Node.js 22 或更新版本，Windows 双击 `tools/启动桌上旋律.cmd`，或运行 `node tools/server.mjs` 后打开 [本机工作台](http://127.0.0.1:4187/)。双击独立 HTML 也能填写设置，浏览器直连时需要服务商允许网页跨域访问。
+2. **选择服务商并保存。** 在「编曲智能体」展开「模型接入」，选 **DeepSeek**。页面会填好 API 地址 `https://api.deepseek.com`、API 格式 `OpenAI Chat Completions` 和模型 ID `deepseek-flash`。把在 DeepSeek API 平台创建的密钥粘贴到 **API Key**，点「保存设置」。看到「当前保持离线」就可以继续。密钥只在这一页有效，刷新后需要补填并再次保存。[DeepSeek API 控制台](https://platform.deepseek.com/api_keys) · [接口文档](https://api-docs.deepseek.com/api/create-chat-completion/)
+3. **生成一版改编。** 选《卡农》，在「编曲智能体」右上方把「离线」切换成「大模型」。选 8–16 秒，输入「主旋律前半贴耳轻唱，后半慢慢退远，伴奏保持」，再点「生成对比」。此时工作台才会调用模型。
+4. **试听后再应用。** 在「选段试听」中播放并切换 A 原版和 B 修改版，满意后点「应用 B 到工程」。想先体验听感时，直接点「试听卡农示例」即可。
 
-| 接入方式 | 设置 |
+模型会读取改编指令、曲名、选段和轨道摘要，返回可以检查的编曲计划。浏览器在本机渲染音频。人声修音台继续使用本地修音参数和工作流。
+
+### 换成自己的模型
+
+选择预设后会自动填写地址和接口格式。有示例模型 ID 的预设会一起填入。使用其他型号时，从服务商控制台复制完整的模型 ID，文本对话模型需能返回 JSON 编曲计划。
+
+| 服务商 | 怎么填 |
 | --- | --- |
-| **浏览器直连** | 在页面填写兼容 Chat Completions 的 API 地址和模型 ID。 |
-| **DeepSeek 本机转发** | 启动服务前设置 `TABLETOP_PROVIDER=deepseek` 和 `DEEPSEEK_API_KEY`。 |
-| **本机模型** | 设置 `TABLETOP_PROVIDER=local`，并让 `TABLETOP_RUNTIME_DIR` 指向包含 `llama/llama-server.exe` 与 `qwen2.5-3b-instruct-q4_k_m.gguf` 的目录。第一次生成时才加载模型。 |
+| DeepSeek、通义千问／百炼、Kimi、智谱 GLM、豆包／火山方舟、硅基流动 | 粘贴对应服务商的 API Key，模型 ID 用其控制台显示的完整名称。百炼预填北京地址，方舟也接受 `ep-` 开头的推理接入点 ID。 |
+| OpenAI、Claude、Gemini | 选对应预设后填 API Key 和模型 ID。Gemini 使用 Google AI Studio 的 API Key，模型 ID 可带 `models/` 前缀。 |
+| OpenRouter | 填 OpenRouter 的 API Key，模型 ID 保留厂商前缀，例如 `openai/…`。 |
+| Ollama | 启动 Ollama，运行 `ollama list` 查看已安装的模型，填完整名字，例如已安装的 `qwen2.5:3b`。默认地址为 `http://127.0.0.1:11434/v1`，未启用认证时 API Key 可留空。 |
+| LM Studio | 在 Developer 页面启动 Local Server 并加载模型，填界面里的模型标识。默认地址为 `http://127.0.0.1:1234/v1`，未启用认证时 API Key 可留空。 |
+| 自定义 API | 从服务文档复制 API 地址，选择 Chat Completions、Responses、Anthropic Messages 或 Gemini generateContent，再填密钥和模型 ID。自定义接口由浏览器直连，需要允许跨域访问。 |
+
+### 常见卡点
+
+| 页面提示 | 怎么处理 |
+| --- | --- |
+| 「大模型」是灰色 | 填好模型 ID 和 API Key 后点「保存设置」。如果刚刷新过页面，重新输入密钥并保存。 |
+| 无法访问地址或出现跨域错误 | 用本机工作台打开，重新选择服务商以恢复默认地址，再填密钥并保存。本机工作台会自动转发固定的预设地址。自定义网关需要在网关上开启浏览器跨域访问。 |
+| HTTP 401、403 或 429 | 核对服务商和密钥，再检查模型访问权限、地区或 API 额度。 |
+| 模型未返回完整的编曲计划 | 缩短指令或选段，或换一个能稳定输出 JSON 的文本模型，再生成一次。 |
+
+已有的环境变量方式也可继续用。DeepSeek 对应 `TABLETOP_PROVIDER=deepseek` 和 `DEEPSEEK_API_KEY`。内置 llama.cpp 方式需显式设置 `TABLETOP_PROVIDER=local`，并将 `TABLETOP_RUNTIME_DIR` 指向包含 `llama/llama-server.exe` 和 `qwen2.5-3b-instruct-q4_k_m.gguf` 的目录。第一次生成时才会加载模型。
 
 ## 本地开发
 

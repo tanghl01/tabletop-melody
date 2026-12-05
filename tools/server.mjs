@@ -8,6 +8,7 @@ import { pipeline } from 'node:stream/promises';
 import { fileURLToPath } from 'node:url';
 import { MAX_PROJECT_SECONDS, MAX_TRACK_COUNT } from '../app/project-limits.js';
 import { arrangerSystemPrompt, validateArrangerModelPlan } from '../app/agent/arranger-model.js';
+import { arrangerConnectionSettings, arrangerModelApiError, arrangerModelRequest, arrangerPreset, parseArrangerModelResponse } from '../app/agent/model-providers.js';
 
 const port = Number(process.env.TABLETOP_PORT || 4187);
 const host = '127.0.0.1';
@@ -113,10 +114,8 @@ async function requestPlan(req, res) {
     reply(res, 403, { error: '请在本机 Tabletop Melody 页面发起模型请求。' });
     return;
   }
-  const provider = arrangerProviderInfo();
-  if (!provider.enabled) { reply(res, 503, { error: '大模型尚未启用。当前可使用离线编曲。' }); return; }
   if (pending >= 2) { reply(res, 429, { error: '已有编曲请求正在运行，请稍后再试。' }); return; }
-  let input;
+  let payload;
   try {
     const chunks = [];
     let length = 0;
@@ -125,49 +124,58 @@ async function requestPlan(req, res) {
       if (length > requestLimit) { reply(res, 413, { error: '编曲描述或工程信息过长。' }); return; }
       chunks.push(chunk);
     }
-    input = readContext(JSON.parse(Buffer.concat(chunks).toString('utf8')));
+    payload = JSON.parse(Buffer.concat(chunks).toString('utf8'));
   } catch {
     reply(res, 400, { error: '无法读取编曲请求。' });
     return;
   }
+  const input = readContext(payload);
+  let provider = arrangerProviderInfo();
+  let config;
+  try {
+    if (payload?.connection !== undefined) {
+      const connection = payload.connection;
+      const preset = arrangerPreset(connection?.id);
+      if (!preset || typeof connection.model !== 'string' || typeof connection.apiKey !== 'string' || 'address' in connection) {
+        throw new Error('本机转发仅支持页面里的服务商预设地址。');
+      }
+      config = arrangerConnectionSettings(preset.address, connection.apiKey, connection.model, preset.id);
+      provider = config;
+    } else if (provider.provider === 'DeepSeek' && provider.enabled) {
+      config = arrangerConnectionSettings(arrangerPreset('deepseek').address, apiKey, model, 'deepseek');
+    }
+  } catch (error) { reply(res, 400, { error: error.message }); return; }
+  if (!provider.enabled) { reply(res, 503, { error: '大模型尚未启用。请先保存模型设置和 API Key，或使用离线编曲。' }); return; }
   if (!input) { reply(res, 400, { error: '请检查选段、轨道和编曲描述。' }); return; }
   if (pending >= 2) { reply(res, 429, { error: '已有编曲请求正在运行，请稍后再试。' }); return; }
   pending++;
   const abort = new AbortController();
   res.once('close', () => abort.abort());
   try {
-    if (provider.local) await startLocalArranger();
-    const urls = { local: `${localAddress}/v1/chat/completions`, cloud: 'https://api.deepseek.com/chat/completions' };
-    const result = await fetch(provider.local ? urls.local : urls.cloud, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', ...(!provider.local ? { Authorization: `Bearer ${apiKey}` } : {}) },
-      signal: AbortSignal.any([abort.signal, AbortSignal.timeout(provider.local ? 85000 : 40000)]),
-      body: JSON.stringify({ model: provider.model, ...(!provider.local ? { thinking: { type: 'disabled' } } : {}), stream: false,
-        temperature: .23, max_tokens: provider.local ? 650 : 1450, response_format: { type: 'json_object',
-          ...(provider.local ? { schema: localPlanSchema(input.tracks.map(track => track.id)) } : {}) },
+    if (!config) await startLocalArranger();
+    const ids = input.tracks.map(track => track.id);
+    const request = config ? arrangerModelRequest(config, arrangerSystemPrompt, input) : {
+      method: 'POST', redirect: 'error', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ model: provider.model, stream: false, temperature: .23, max_tokens: 650,
+        response_format: { type: 'json_object', schema: localPlanSchema(ids) },
         messages: [{ role: 'system', content: arrangerSystemPrompt }, { role: 'user', content: JSON.stringify(input) }] }),
+    };
+    const result = await fetch(config?.endpoint ?? `${localAddress}/v1/chat/completions`, {
+      ...request, signal: AbortSignal.any([abort.signal, AbortSignal.timeout(provider.local ? 85000 : 65000)]),
     });
     if (!result.ok) {
-      const errors = {
-        401: 'DeepSeek 密钥验证失败。', 402: 'DeepSeek 账户余额不足。',
-        429: 'DeepSeek 当前请求较多，请稍后再试。',
-      };
       await result.body?.cancel();
-      reply(res, 502, { error: provider.local ? '本机模型暂时无法生成计划，请稍后重试。'
-        : errors[result.status] ?? 'DeepSeek 服务暂时无法生成计划，请稍后重试。' });
+      reply(res, 502, { error: arrangerModelApiError(result.status, provider.provider) });
       return;
     }
-    const value = await result.json();
-    const content = value.choices?.[0]?.message?.content;
-    if (!content?.trim()) { reply(res, 502, { error: '模型没有返回可执行的计划，请再试一次。' }); return; }
     let plan;
-    try { plan = validateArrangerModelPlan(JSON.parse(content), input.tracks.map(track => track.id)); }
+    try { plan = validateArrangerModelPlan(parseArrangerModelResponse(await result.json(), config?.protocol ?? 'chat'), ids); }
     catch (error) { reply(res, 502, { error: error instanceof SyntaxError ? '模型没有返回完整的编曲计划，请再试一次。' : error.message }); return; }
     reply(res, 200, { plan, provider: provider.provider, model: provider.model });
   } catch (error) {
     if (!abort.signal.aborted) reply(res, 502, { error: error.name === 'TimeoutError'
       ? '模型响应超时，可以重试或切到离线编曲。' : provider.local
-        ? '无法连接本机编曲模型，重试会重新启动模型。' : '无法连接 DeepSeek，请检查网络后重试。' });
+        ? `无法连接 ${provider.provider}。请确认本机服务已启动并加载模型。` : `无法连接 ${provider.provider}。请检查网络后重试。` });
   } finally { pending--; }
 }
 
@@ -178,7 +186,7 @@ createServer(async (req, res) => {
   try {
     const { pathname } = new URL(req.url, `http://${req.headers.host}`);
     if (pathname === '/api/model' && req.method === 'GET') {
-      reply(res, 200, { ...arrangerProviderInfo(), app: 'tabletop-melody' });
+      reply(res, 200, { ...arrangerProviderInfo(), app: 'tabletop-melody', relay: true });
       return;
     }
     if (pathname === '/api/arrange') { await requestPlan(req, res); return; }

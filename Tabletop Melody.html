@@ -143,10 +143,15 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .arranger-connection p { margin: 4px 0; color: var(--muted); line-height: 1.5; }
 #arranger-connection-form { display: grid; gap: 6px; padding: 10px; margin-top: 4px; border: 1px solid #e5def2;
   border-radius: 8px; background: #fbf9ff; }
-#arranger-connection-form input { box-sizing: border-box; min-width: 0; width: 100%; padding: 6px 8px; min-height: 34px;
+#arranger-connection-form :is(input, select) { box-sizing: border-box; min-width: 0; width: 100%; padding: 6px 8px; min-height: 34px;
   border: 1px solid #ded6ed; border-radius: 6px; background: #fff; color: var(--ink); font-size: .8rem; }
 .arranger-key-field { display: grid; grid-template-columns: minmax(0, 1fr) max-content; gap: 4px; align-items: center; }
 #arranger-connection-status[data-error=true] { color: #a43246; }
+.arranger-provider-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 145px), 1fr)); gap: 8px; }
+.arranger-provider-fields label { display: grid; gap: 4px; min-width: 0; }
+.arranger-connection-help { background: #f0edf8; border-radius: 6px; padding: 3px 8px; }
+.arranger-connection-help ol { color: var(--muted); margin: 2px 0 7px; padding-inline-start: 20px; line-height: 1.5; }
+.arranger-connection-help li + li { margin-top: 3px; }
 .arranger-footer:has(> [hidden]:first-child):has(> [hidden]:last-child) { display: none; }
 @container (max-width: 610px) {
   .arranger-body { grid-template-columns: minmax(0, 1fr); }
@@ -643,17 +648,35 @@ SOFTWARE.
                   <button type="button" class="text-button" id="arranger-cancel" hidden>取消</button>
                   <details class="arranger-connection" id="model-settings"><summary>模型接入</summary>
                     <form id="arranger-connection-form" autocomplete="off">
-                      <label for="arranger-api-url">模型地址</label>
+                      <details class="arranger-connection-help" open>
+                        <summary>第一次接入怎么做？</summary>
+                        <ol>
+                          <li>选服务商。可先试 DeepSeek，地址和模型 ID 会自动填好。</li>
+                          <li>从服务商的 API 控制台创建密钥，例如 <a href="https://platform.deepseek.com/api_keys" target="_blank" rel="noopener noreferrer">DeepSeek API Key</a>。粘贴后点「保存设置」，这一步保持离线。</li>
+                          <li>把编曲面板右上角的「离线」切成「大模型」，选一段并写下想要的变化，再点「生成对比」。</li>
+                          <li>在「选段试听」切换 A 原版和 B 修改版，满意后点「应用 B 到工程」。</li>
+                        </ol>
+                        <p>可用卡农的 8–16 秒试一句「主旋律前半贴耳轻唱，后半慢慢退远，伴奏保持」。</p>
+                      </details>
+                      <div class="arranger-provider-fields">
+                        <label for="arranger-provider">服务商<select id="arranger-provider">
+                          <option value="custom">自定义 API</option>
+                        </select></label>
+                        <label for="arranger-api-protocol">API 格式<select id="arranger-api-protocol"></select></label>
+                      </div>
+                      <p id="arranger-provider-hint"></p>
+                      <label for="arranger-api-url">API 地址</label>
                       <input id="arranger-api-url" type="url" placeholder="https://api.example.com/v1" maxlength="400" required spellcheck="false">
                       <label for="arranger-api-key">API Key</label>
                       <div class="arranger-key-field">
-                        <input id="arranger-api-key" type="password" placeholder="本机服务可留空" maxlength="512" autocomplete="off" spellcheck="false"
+                        <input id="arranger-api-key" type="password" placeholder="粘贴服务商 API 控制台的密钥" maxlength="512" autocomplete="off" spellcheck="false"
                           aria-describedby="arranger-connection-note">
                         <button type="button" class="text-button" id="arranger-show-key" aria-pressed="false">显示密钥</button>
                       </div>
-                      <label for="arranger-api-model">模型名</label>
+                      <label for="arranger-api-model">模型 ID</label>
                       <input id="arranger-api-model" type="text" placeholder="填写服务中的模型 ID" maxlength="120" required spellcheck="false">
-                      <p id="arranger-connection-note">支持兼容 Chat Completions 的地址。保存设置时保持离线，密钥仅保留在当前页面。</p>
+                      <p id="arranger-connection-note">密钥只在当前页面有效。模型读取改编指令、选段和轨道摘要，音频留在本机。</p>
+                      <p id="arranger-connection-route"></p>
                       <div class="arranger-actions">
                         <button type="submit" class="secondary" id="arranger-save-connection">保存设置</button>
                         <output id="arranger-connection-status" aria-live="polite" hidden></output>
@@ -3305,24 +3328,6 @@ target 是输入中已有的整数轨道号或 "all"、"lead"、"backing"、"dru
 gain 和 gainEnd 是音量系数，范围 0 到 1.65，默认 1。gate 0.35 到 1，值小则音符短。legato 0 到 1，值大则接续更柔和。accent、tone 均为 -1 到 1，正值加强重拍、提亮音色，负值弱化重拍、暖化音色。pan -0.8 到 0.8，负值偏左。每次最多 8 项改动，优先 1 到 4 项。省略无关字段。
 有空轨且用户需要增加伴奏时，可返回 layer {"instrument":"strings","from":0.5,"to":1,"gain":0.36}，音色支持 strings、cello、nylon，增益 0.10 到 0.85。其余情况 layer 为 null。对无法执行的要求用 message 说明。如果完全不能执行，changes=[] 且 layer=null。仅输出 JSON。`;
 
-function arrangerConnectionSettings(address, key, model) {
-  let parsed;
-  try { parsed = new URL(address.trim()); }
-  catch { throw new Error('请填写完整的模型地址，例如 https://api.example.com/v1。'); }
-  const local = ['localhost', '127.0.0.1', '[::1]'].includes(parsed.hostname);
-  if ((parsed.protocol !== 'https:' && !(local && parsed.protocol === 'http:')) ||
-    parsed.username || parsed.password || parsed.search || parsed.hash) {
-    throw new Error('模型地址请用 HTTPS。本机可用 HTTP。地址里无需附带密钥或查询参数。');
-  }
-  const name = model.trim();
-  if (!name || name.length > 120 || /\s/.test(name)) throw new Error('请填写模型的实际 ID，模型名中不要带空格。');
-  const secret = key.trim();
-  if (secret.length > 512 || /[\r\n]/.test(secret)) throw new Error('请填写单行 API Key。');
-  const path = parsed.pathname.replace(/\/+$/, '');
-  const endpoint = `${parsed.origin}${path.endsWith('/chat/completions') ? path : `${path || '/v1'}/chat/completions`}`;
-  return { address: parsed.href, endpoint, apiKey: secret, model: name, local, enabled: local || Boolean(secret), provider: '自定义模型' };
-}
-
 function validateArrangerModelPlan(plan, trackIds) {
   if (!plan || typeof plan !== 'object' || !Array.isArray(plan.changes) || plan.changes.length > 8) {
     throw new Error('模型返回的改编计划格式有误，可以重试。');
@@ -3369,6 +3374,123 @@ function makePlannedArrangement(plan, start, end) {
 function explicitArrangerRange(text, start, end) {
   const match = /(\d+(?:\.\d+)?)\s*(?:秒)?\s*(?:到|至|–|—|~|-)\s*(\d+(?:\.\d+)?)\s*秒/.exec(text.normalize('NFKC'));
   return match ? { start: Number(match[1]), end: Number(match[2]) } : { start, end };
+}
+
+const arrangerProtocols = {
+  chat: 'OpenAI Chat Completions',
+  responses: 'OpenAI Responses',
+  messages: 'Anthropic Messages',
+  gemini: 'Gemini generateContent',
+};
+
+const arrangerKeyHint = '在该服务商的 API 控制台创建密钥，再粘贴到这里。';
+const arrangerPresets = [
+  { id: 'deepseek', provider: 'DeepSeek', address: 'https://api.deepseek.com', model: 'deepseek-flash', json: true },
+  { id: 'qwen', provider: '通义千问 / 阿里云百炼', address: 'https://dashscope.aliyuncs.com/compatible-mode/v1', model: 'qwen-plus', hint: '预填北京地域地址。使用其他地域时，请填写控制台提供的地址。' },
+  { id: 'kimi', provider: 'Kimi / Moonshot', address: 'https://api.moonshot.cn/v1' },
+  { id: 'glm', provider: '智谱 GLM', address: 'https://open.bigmodel.cn/api/paas/v4' },
+  { id: 'doubao', provider: '豆包 / 火山方舟', address: 'https://ark.cn-beijing.volces.com/api/v3', hint: '模型 ID 填方舟控制台显示的模型 ID，或以 ep- 开头的推理接入点 ID。' },
+  { id: 'siliconflow', provider: '硅基流动', address: 'https://api.siliconflow.cn/v1', model: 'deepseek-ai/DeepSeek-V4-Flash' },
+  { id: 'openai', provider: 'OpenAI', protocol: 'responses', address: 'https://api.openai.com/v1', model: 'gpt-5.4-mini' },
+  { id: 'anthropic', provider: 'Claude / Anthropic', protocol: 'messages', address: 'https://api.anthropic.com/v1' },
+  { id: 'gemini', provider: 'Gemini / Google AI Studio', protocol: 'gemini', address: 'https://generativelanguage.googleapis.com/v1beta' },
+  { id: 'openrouter', provider: 'OpenRouter', address: 'https://openrouter.ai/api/v1', hint: '从 OpenRouter 的模型页复制完整 ID，保留厂商前缀，例如 openai/……。' },
+  { id: 'ollama', provider: 'Ollama', address: 'http://127.0.0.1:11434/v1', model: 'qwen2.5:3b', hint: '先启动 Ollama，再用 ollama list 查看已安装的模型名。默认 API Key 可以留空。' },
+  { id: 'lmstudio', provider: 'LM Studio', address: 'http://127.0.0.1:1234/v1', hint: '先在 LM Studio 的 Developer 页面启动 Local Server 并加载模型，再复制模型标识。未启用认证时 API Key 可留空。' },
+];
+
+function arrangerPreset(id) {
+  return arrangerPresets.find(preset => preset.id === id);
+}
+
+function arrangerProviderHint(id) {
+  return arrangerPreset(id)?.hint ?? (id === 'custom' ? '从服务商文档复制接口地址，选择对应的 API 格式，再填写模型 ID。'
+    : `${arrangerKeyHint} 模型 ID 可以从控制台的模型列表复制。`);
+}
+
+function arrangerConnectionSettings(address, key, model, id = 'custom', format = 'chat') {
+  const preset = arrangerPreset(id);
+  const protocol = preset ? preset.protocol ?? 'chat' : format;
+  if ((!preset && id !== 'custom') || !Object.hasOwn(arrangerProtocols, protocol)) throw new Error('请选择支持的服务商和 API 格式。');
+  let parsed;
+  try { parsed = new URL(address.trim()); }
+  catch { throw new Error('请填写完整的 API 地址，例如 https://api.example.com/v1。'); }
+  const local = ['localhost', '127.0.0.1', '[::1]'].includes(parsed.hostname);
+  if ((parsed.protocol !== 'https:' && !(local && parsed.protocol === 'http:')) ||
+    parsed.username || parsed.password || parsed.search || parsed.hash) {
+    throw new Error('API 地址请用 HTTPS。本机可用 HTTP。请将密钥单独填写。');
+  }
+  const rawModel = model.trim();
+  const name = protocol === 'gemini' ? rawModel.replace(/^models\//, '') : rawModel;
+  if (!name || name.length > 120 || !/^[\x21-\x7e]+$/.test(name) ||
+    (protocol === 'gemini' && !/^[\w.-]+$/.test(name))) throw new Error('请复制服务商提供的实际模型 ID，模型 ID 中不要带空格。');
+  const secret = key.trim();
+  if (secret.length > 512 || !/^[\x21-\x7e]*$/.test(secret)) throw new Error('请填写单行 API Key。');
+  const path = parsed.pathname.replace(/\/+$/, '');
+  const relay = Boolean(preset && `${parsed.origin}${path}` === preset.address);
+  let route;
+  if (protocol === 'gemini') {
+    const base = path.replace(/\/models\/[^/]+:generateContent$/, '').replace(/\/models$/, '');
+    route = `${base || '/v1beta'}/models/${encodeURIComponent(name)}:generateContent`;
+  } else {
+    const suffix = { chat: '/chat/completions', responses: '/responses', messages: '/messages' }[protocol];
+    route = path.endsWith(suffix) ? path : `${path || (relay && id === 'deepseek' ? '' : '/v1')}${suffix}`;
+  }
+  return { id, protocol, address: parsed.href, endpoint: `${parsed.origin}${route}`, apiKey: secret, model: name,
+    local, relay, enabled: local || Boolean(secret), provider: preset?.provider ?? '自定义模型', json: preset?.json || id === 'custom' };
+}
+
+function arrangerModelRequest(config, prompt, input, browser = false) {
+  const headers = { 'Content-Type': 'application/json' };
+  const user = JSON.stringify(input);
+  const model = config.model;
+  let body;
+  if (config.protocol === 'gemini') {
+    if (config.apiKey) headers['x-goog-api-key'] = config.apiKey;
+    body = { system_instruction: { parts: [{ text: prompt }] }, contents: [{ role: 'user', parts: [{ text: user }] }],
+      generationConfig: { responseMimeType: 'application/json', maxOutputTokens: 4096 } };
+  } else if (config.protocol === 'messages') {
+    if (config.apiKey) headers['x-api-key'] = config.apiKey;
+    headers['anthropic-version'] = '2023-06-01';
+    if (browser) headers['anthropic-dangerous-direct-browser-access'] = 'true';
+    body = { model, max_tokens: 2400, system: prompt, messages: [{ role: 'user', content: user }] };
+  } else {
+    if (config.apiKey) headers.Authorization = `Bearer ${config.apiKey}`;
+    body = config.protocol === 'responses'
+      ? { model, instructions: prompt, input: user, store: false, max_output_tokens: 4096, text: { format: { type: 'json_object' } } }
+      : { model, stream: false, messages: [{ role: 'system', content: prompt }, { role: 'user', content: user }],
+        ...(config.json ? { response_format: { type: 'json_object' } } : {}),
+        ...(config.id === 'deepseek' ? { thinking: { type: 'disabled' }, max_tokens: 2400 } : {}) };
+  }
+  return { method: 'POST', headers, body: JSON.stringify(body), redirect: 'error' };
+}
+
+function parseArrangerModelResponse(result, protocol) {
+  const textBlocks = (blocks, accepts) => Array.isArray(blocks)
+    ? blocks.filter(block => accepts(block) && typeof block?.text === 'string').map(block => block.text).join('') : '';
+  let content;
+  if (protocol === 'responses') {
+    content = result?.output_text || (Array.isArray(result?.output) ? result.output.filter(item => item?.type === 'message')
+      .map(item => textBlocks(item.content, block => block?.type === 'output_text')).join('') : '');
+  } else if (protocol === 'messages') {
+    content = textBlocks(result?.content, block => block?.type === 'text');
+  } else if (protocol === 'gemini') {
+    content = textBlocks(result?.candidates?.[0]?.content?.parts, block => !block?.thought);
+  } else {
+    content = result?.choices?.[0]?.message?.content;
+    if (Array.isArray(content)) content = textBlocks(content, block => block?.type === 'text');
+  }
+  try {
+    const clean = content.trim().replace(/^<think>[\s\S]*?<\/think>\s*/i, '');
+    return JSON.parse(clean.match(/^```(?:json)?\s*([\s\S]*?)\s*```$/i)?.[1] ?? clean);
+  } catch { throw new Error('模型未返回完整的 JSON 编曲计划，可以重试或换一个文本模型。'); }
+}
+
+function arrangerModelApiError(status, provider) {
+  const reason = { 400: '请核对模型 ID、API 格式和模型的接口权限', 401: '请重新复制该服务商的 API Key',
+    402: '请检查 API 账户余额', 403: '请检查密钥、模型权限和可用地区', 404: '请核对 API 地址和模型 ID',
+    429: '请检查 API 额度或稍后再试' }[status];
+  return `${provider} 返回 HTTP ${status}。${reason ?? '请检查服务状态后重试'}。`;
 }
 
 
@@ -5700,6 +5822,7 @@ const arrangerExamples = {
 
 const arrangerConnectionStorage = 'tabletop-melody:arranger-connection';
 const activeArrangerProvider = () => arrangerCustomConfig ?? arrangerProvider;
+let arrangerConnectionDirty = false;
 
 function showArrangerConnectionStatus(message, error = false) {
   const output = byId('arranger-connection-status');
@@ -5708,26 +5831,46 @@ function showArrangerConnectionStatus(message, error = false) {
   output.hidden = !message;
 }
 
+function drawArrangerConnection() {
+  const id = byId('arranger-provider').value;
+  const preset = arrangerPreset(id);
+  const loopback = preset?.address.startsWith('http:');
+  byId('arranger-provider-hint').textContent = arrangerProviderHint(id);
+  byId('arranger-api-key').placeholder = loopback ? '本机服务未启用认证时可留空' : '粘贴服务商 API 控制台的密钥';
+  byId('arranger-connection-route').textContent = arrangerProvider?.relay
+    ? '预设地址由本机工作台转发。自定义接口或改过的地址由浏览器直连，需要服务允许网页跨域访问。'
+    : '当前为浏览器直连。遇到跨域限制时，可用 tools/启动桌上旋律.cmd 打开本机工作台，再选择服务商的预设地址。';
+}
+
 function restoreArrangerConnection() {
+  const provider = byId('arranger-provider');
+  const protocol = byId('arranger-api-protocol');
+  provider.prepend(...arrangerPresets.map(preset => new Option(preset.provider, preset.id)));
+  provider.value = 'custom';
+  protocol.replaceChildren(...Object.entries(arrangerProtocols).map(([id, label]) => new Option(label, id)));
   try {
     const saved = JSON.parse(localStorage.getItem(arrangerConnectionStorage) || 'null');
-    if (!saved || typeof saved.address !== 'string' || typeof saved.model !== 'string') return;
-    arrangerCustomConfig = arrangerConnectionSettings(saved.address, '', saved.model);
-    byId('arranger-api-url').value = arrangerCustomConfig.address;
-    byId('arranger-api-model').value = arrangerCustomConfig.model;
+    if (typeof saved?.address === 'string' && typeof saved.model === 'string') {
+      arrangerCustomConfig = arrangerConnectionSettings(saved.address, '', saved.model, saved.id, saved.protocol);
+      provider.value = arrangerCustomConfig.id;
+      protocol.value = arrangerCustomConfig.protocol;
+      byId('arranger-api-url').value = arrangerCustomConfig.address;
+      byId('arranger-api-model').value = arrangerCustomConfig.model;
+    }
   } catch { /* The file still works when browser storage is unavailable. */ }
+  drawArrangerConnection();
 }
 
 function drawArrangerMode() {
   const provider = activeArrangerProvider();
   const mode = byId('arranger-mode');
   const cloud = mode.querySelector('option[value="model"]');
-  cloud.disabled = !provider?.enabled;
+  cloud.disabled = arrangerConnectionDirty || !provider?.enabled;
   mode.value = arrangerMode;
   const output = byId('arranger-model-status');
   output.dataset.live = arrangerMode === 'model';
   output.textContent = arrangerMode === 'model' ? `${provider.provider} · 待生成`
-    : arrangerCustomConfig ? '离线 · 已保存模型设置'
+    : arrangerConnectionDirty ? '离线 · 设置待保存' : arrangerCustomConfig ? '离线 · 已保存模型设置'
       : provider?.enabled ? '离线 · 可切换模型' : '离线 · 模型未连接';
   byId('arranger-instruction').placeholder = arrangerMode === 'model'
     ? '例如，让主旋律像贴耳轻唱，最后几个音再慢慢退远。' : '试试「主旋律接顺一点，伴奏轻一点」';
@@ -5752,6 +5895,7 @@ async function connectArrangerModel() {
     const info = await result.json();
     if (info.app !== 'tabletop-melody') return;
     arrangerProvider = info;
+    drawArrangerConnection();
     drawArrangerMode();
     updateArrangerUI();
   } catch { /* The static page remains usable without its companion server. */ }
@@ -5766,9 +5910,10 @@ function updateArrangerUI() {
   byId('arranger-demo').disabled = locked;
   byId('arranger-mode').disabled = locked;
   byId('arranger-instruction').disabled = locked;
-  for (const control of document.querySelectorAll('#arranger-examples button, .arranger-range input, #arranger-connection-form input, #arranger-connection-form button')) {
+  for (const control of document.querySelectorAll('#arranger-examples button, .arranger-range input, #arranger-connection-form input, #arranger-connection-form button, #arranger-connection-form select')) {
     control.disabled = locked;
   }
+  byId('arranger-api-protocol').disabled = locked || byId('arranger-provider').value !== 'custom';
   byId('arranger-cancel').hidden = !arrangerPlanning;
   const arrangementPreview = comparison && !comparison.kind;
   byId('arranger-comparison').hidden = !arrangementPreview;
@@ -6153,28 +6298,24 @@ async function requestArrangerPlan(prompt, score, range, takes, original, speed)
   });
   const controller = new AbortController();
   const provider = activeArrangerProvider();
+  const useRelay = Boolean(provider.endpoint && provider.relay && arrangerProvider?.relay);
   arrangerPlanning = controller;
   updateArrangerUI();
   arrangerNotice(provider.local ? '本机模型正在理解这段改编…' : '大模型正在理解这段改编…');
   try {
     const input = { instruction: prompt, segment: range, score: { title: scoreChoice.name, bpm: score.bpm }, tracks };
     let planData;
-    if (provider.endpoint) {
-      const headers = { 'Content-Type': 'application/json' };
-      if (provider.apiKey) headers.Authorization = `Bearer ${provider.apiKey}`;
+    if (provider.endpoint && !useRelay) {
       const response = await fetch(provider.endpoint, {
-        method: 'POST', credentials: 'omit', redirect: 'error', referrerPolicy: 'no-referrer', headers,
+        ...arrangerModelRequest(provider, arrangerSystemPrompt, input, true), credentials: 'omit', referrerPolicy: 'no-referrer',
         signal: AbortSignal.any([controller.signal, AbortSignal.timeout(65000)]),
-        body: JSON.stringify({ model: provider.model, stream: false, max_tokens: 1100, response_format: { type: 'json_object' },
-          messages: [{ role: 'system', content: arrangerSystemPrompt }, { role: 'user', content: JSON.stringify(input) }] }),
       });
-      if (!response.ok) throw new Error(`模型接口返回 HTTP ${response.status}，请检查地址、密钥和模型名。`);
-      const result = await response.json();
-      try { planData = JSON.parse(result.choices?.[0]?.message?.content ?? ''); }
-      catch { throw new Error('模型未返回完整的 JSON 编曲计划，可以重试。'); }
+      if (!response.ok) throw new Error(arrangerModelApiError(response.status, provider.provider));
+      planData = parseArrangerModelResponse(await response.json(), provider.protocol);
     } else {
+      const connection = useRelay ? { id: provider.id, model: provider.model, apiKey: provider.apiKey } : undefined;
       const response = await fetch('/api/arrange', { method: 'POST', signal: controller.signal,
-        headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(input) });
+        headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...input, connection }) });
       const result = await response.json();
       if (!response.ok) throw new Error(result.error ?? '模型服务暂时不可用。');
       planData = result.plan;
@@ -6183,7 +6324,9 @@ async function requestArrangerPlan(prompt, score, range, takes, original, speed)
     if (!plan.changes.length && !plan.layer) throw new Error(plan.message || '模型还没有找到这个选段里可执行的改动。');
     return makePlannedArrangement(plan, range.start, range.end);
   } catch (error) {
-    if (provider.endpoint && error.name === 'TypeError') throw new Error('浏览器无法访问这个模型地址。请确认服务已启动并允许网页跨域请求。');
+    if (provider.endpoint && !useRelay && error.name === 'TypeError') {
+      throw new Error('浏览器无法访问这个地址。请确认服务已启动并允许网页跨域访问，或用本机工作台配合服务商预设重试。');
+    }
     throw error;
   } finally {
     arrangerPlanning = null;
@@ -6617,16 +6760,41 @@ byId('arranger-show-key').addEventListener('click', () => {
   button.setAttribute('aria-pressed', String(show));
   button.textContent = show ? '隐藏密钥' : '显示密钥';
 });
+function markArrangerConnectionDirty() {
+  if (arrangerConnectionDirty) return;
+  arrangerConnectionDirty = true;
+  arrangerMode = 'local';
+  showArrangerConnectionStatus('设置有改动，保存后可切换到大模型。');
+  drawArrangerMode();
+  updateArrangerUI();
+}
+byId('arranger-provider').addEventListener('change', event => {
+  const preset = arrangerPreset(event.target.value);
+  byId('arranger-api-protocol').value = preset?.protocol ?? 'chat';
+  byId('arranger-api-url').value = preset?.address ?? '';
+  byId('arranger-api-model').value = preset?.model ?? '';
+  byId('arranger-api-key').value = '';
+  if (byId('arranger-api-key').type === 'text') byId('arranger-show-key').click();
+  drawArrangerConnection();
+  markArrangerConnectionDirty();
+  updateArrangerUI();
+});
+for (const id of ['arranger-api-url', 'arranger-api-key', 'arranger-api-model', 'arranger-api-protocol']) {
+  byId(id).addEventListener('input', markArrangerConnectionDirty);
+}
 byId('arranger-connection-form').addEventListener('submit', event => {
   event.preventDefault();
   if (busy || capture || mixRecording) return;
   try {
-    const config = arrangerConnectionSettings(byId('arranger-api-url').value, byId('arranger-api-key').value, byId('arranger-api-model').value);
+    const config = arrangerConnectionSettings(byId('arranger-api-url').value, byId('arranger-api-key').value, byId('arranger-api-model').value,
+      byId('arranger-provider').value, byId('arranger-api-protocol').value);
     arrangerCustomConfig = config;
+    arrangerConnectionDirty = false;
     arrangerMode = 'local';
     let saved = false;
     try {
-      localStorage.setItem(arrangerConnectionStorage, JSON.stringify({ address: config.address, model: config.model }));
+      const { id, protocol, address, model } = config;
+      localStorage.setItem(arrangerConnectionStorage, JSON.stringify({ id, protocol, address, model }));
       saved = true;
     } catch { /* Keep the settings in this page when storage is unavailable. */ }
     byId('arranger-api-url').value = config.address;
@@ -6634,7 +6802,8 @@ byId('arranger-connection-form').addEventListener('submit', event => {
     if (byId('arranger-api-key').type === 'text') byId('arranger-show-key').click();
     drawArrangerMode();
     updateArrangerUI();
-    showArrangerConnectionStatus(saved ? '设置已保存，当前保持离线。' : '设置已保留在当前页面，当前保持离线。');
+    const next = config.enabled ? '想发起请求时，请切到「大模型」，再点「生成对比」。' : '补填 API Key 并保存后，才能切换到「大模型」。';
+    showArrangerConnectionStatus(`${saved ? '设置已保存' : '设置已保留在当前页面'}，当前保持离线。${next}`);
   } catch (error) { showArrangerConnectionStatus(error.message, true); }
 });
 byId('arranger-cancel').addEventListener('click', () => arrangerPlanning?.abort());

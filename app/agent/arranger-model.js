@@ -20,24 +20,6 @@ target 是输入中已有的整数轨道号或 "all"、"lead"、"backing"、"dru
 gain 和 gainEnd 是音量系数，范围 0 到 1.65，默认 1。gate 0.35 到 1，值小则音符短。legato 0 到 1，值大则接续更柔和。accent、tone 均为 -1 到 1，正值加强重拍、提亮音色，负值弱化重拍、暖化音色。pan -0.8 到 0.8，负值偏左。每次最多 8 项改动，优先 1 到 4 项。省略无关字段。
 有空轨且用户需要增加伴奏时，可返回 layer {"instrument":"strings","from":0.5,"to":1,"gain":0.36}，音色支持 strings、cello、nylon，增益 0.10 到 0.85。其余情况 layer 为 null。对无法执行的要求用 message 说明。如果完全不能执行，changes=[] 且 layer=null。仅输出 JSON。`;
 
-export function arrangerConnectionSettings(address, key, model) {
-  let parsed;
-  try { parsed = new URL(address.trim()); }
-  catch { throw new Error('请填写完整的模型地址，例如 https://api.example.com/v1。'); }
-  const local = ['localhost', '127.0.0.1', '[::1]'].includes(parsed.hostname);
-  if ((parsed.protocol !== 'https:' && !(local && parsed.protocol === 'http:')) ||
-    parsed.username || parsed.password || parsed.search || parsed.hash) {
-    throw new Error('模型地址请用 HTTPS。本机可用 HTTP。地址里无需附带密钥或查询参数。');
-  }
-  const name = model.trim();
-  if (!name || name.length > 120 || /\s/.test(name)) throw new Error('请填写模型的实际 ID，模型名中不要带空格。');
-  const secret = key.trim();
-  if (secret.length > 512 || /[\r\n]/.test(secret)) throw new Error('请填写单行 API Key。');
-  const path = parsed.pathname.replace(/\/+$/, '');
-  const endpoint = `${parsed.origin}${path.endsWith('/chat/completions') ? path : `${path || '/v1'}/chat/completions`}`;
-  return { address: parsed.href, endpoint, apiKey: secret, model: name, local, enabled: local || Boolean(secret), provider: '自定义模型' };
-}
-
 export function validateArrangerModelPlan(plan, trackIds) {
   if (!plan || typeof plan !== 'object' || !Array.isArray(plan.changes) || plan.changes.length > 8) {
     throw new Error('模型返回的改编计划格式有误，可以重试。');

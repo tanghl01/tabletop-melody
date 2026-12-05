@@ -134,10 +134,15 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 .arranger-connection p { margin: 4px 0; color: var(--muted); line-height: 1.5; }
 #arranger-connection-form { display: grid; gap: 6px; padding: 10px; margin-top: 4px; border: 1px solid #e5def2;
   border-radius: 8px; background: #fbf9ff; }
-#arranger-connection-form input { box-sizing: border-box; min-width: 0; width: 100%; padding: 6px 8px; min-height: 34px;
+#arranger-connection-form :is(input, select) { box-sizing: border-box; min-width: 0; width: 100%; padding: 6px 8px; min-height: 34px;
   border: 1px solid #ded6ed; border-radius: 6px; background: #fff; color: var(--ink); font-size: .8rem; }
 .arranger-key-field { display: grid; grid-template-columns: minmax(0, 1fr) max-content; gap: 4px; align-items: center; }
 #arranger-connection-status[data-error=true] { color: #a43246; }
+.arranger-provider-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 145px), 1fr)); gap: 8px; }
+.arranger-provider-fields label { display: grid; gap: 4px; min-width: 0; }
+.arranger-connection-help { background: #f0edf8; border-radius: 6px; padding: 3px 8px; }
+.arranger-connection-help ol { color: var(--muted); margin: 2px 0 7px; padding-inline-start: 20px; line-height: 1.5; }
+.arranger-connection-help li + li { margin-top: 3px; }
 .arranger-footer:has(> [hidden]:first-child):has(> [hidden]:last-child) { display: none; }
 @container (max-width: 610px) {
   .arranger-body { grid-template-columns: minmax(0, 1fr); }

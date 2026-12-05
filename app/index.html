@@ -84,17 +84,35 @@
                   <button type="button" class="text-button" id="arranger-cancel" hidden>取消</button>
                   <details class="arranger-connection" id="model-settings"><summary>模型接入</summary>
                     <form id="arranger-connection-form" autocomplete="off">
-                      <label for="arranger-api-url">模型地址</label>
+                      <details class="arranger-connection-help" open>
+                        <summary>第一次接入怎么做？</summary>
+                        <ol>
+                          <li>选服务商。可先试 DeepSeek，地址和模型 ID 会自动填好。</li>
+                          <li>从服务商的 API 控制台创建密钥，例如 <a href="https://platform.deepseek.com/api_keys" target="_blank" rel="noopener noreferrer">DeepSeek API Key</a>。粘贴后点「保存设置」，这一步保持离线。</li>
+                          <li>把编曲面板右上角的「离线」切成「大模型」，选一段并写下想要的变化，再点「生成对比」。</li>
+                          <li>在「选段试听」切换 A 原版和 B 修改版，满意后点「应用 B 到工程」。</li>
+                        </ol>
+                        <p>可用卡农的 8–16 秒试一句「主旋律前半贴耳轻唱，后半慢慢退远，伴奏保持」。</p>
+                      </details>
+                      <div class="arranger-provider-fields">
+                        <label for="arranger-provider">服务商<select id="arranger-provider">
+                          <option value="custom">自定义 API</option>
+                        </select></label>
+                        <label for="arranger-api-protocol">API 格式<select id="arranger-api-protocol"></select></label>
+                      </div>
+                      <p id="arranger-provider-hint"></p>
+                      <label for="arranger-api-url">API 地址</label>
                       <input id="arranger-api-url" type="url" placeholder="https://api.example.com/v1" maxlength="400" required spellcheck="false">
                       <label for="arranger-api-key">API Key</label>
                       <div class="arranger-key-field">
-                        <input id="arranger-api-key" type="password" placeholder="本机服务可留空" maxlength="512" autocomplete="off" spellcheck="false"
+                        <input id="arranger-api-key" type="password" placeholder="粘贴服务商 API 控制台的密钥" maxlength="512" autocomplete="off" spellcheck="false"
                           aria-describedby="arranger-connection-note">
                         <button type="button" class="text-button" id="arranger-show-key" aria-pressed="false">显示密钥</button>
                       </div>
-                      <label for="arranger-api-model">模型名</label>
+                      <label for="arranger-api-model">模型 ID</label>
                       <input id="arranger-api-model" type="text" placeholder="填写服务中的模型 ID" maxlength="120" required spellcheck="false">
-                      <p id="arranger-connection-note">支持兼容 Chat Completions 的地址。保存设置时保持离线，密钥仅保留在当前页面。</p>
+                      <p id="arranger-connection-note">密钥只在当前页面有效。模型读取改编指令、选段和轨道摘要，音频留在本机。</p>
+                      <p id="arranger-connection-route"></p>
                       <div class="arranger-actions">
                         <button type="submit" class="secondary" id="arranger-save-connection">保存设置</button>
                         <output id="arranger-connection-status" aria-live="polite" hidden></output>
