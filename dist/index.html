@@ -1,0 +1,335 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#f6f7fa">
+    <meta name="description" content="录下身边的声音，用它们演奏一段旋律。">
+    <title>Tabletop Melody</title>
+    <link rel="stylesheet" href="./styles.css">
+    <script defer src="./vendor/midi.js"></script>
+    <script defer src="./vendor/fflate.js"></script>
+    <script type="module" src="./app.js"></script>
+  </head>
+  <body>
+    <main class="studio">
+      <header class="topbar">
+        <a class="brand" href="./"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span> Tabletop Melody</a>
+        <div class="main-transport" aria-label="播放控制">
+          <button class="primary" id="timeline-play" type="button">试听</button>
+          <button class="secondary transport-stop" id="timeline-stop" type="button" aria-label="停止时间线试听">■</button>
+          <output id="elapsed" class="timecode">0:00 / 0:00</output>
+          <label class="loop-toggle"><input type="checkbox" id="loop"> 循环</label>
+        </div>
+        <span class="project-title" id="transport-project" aria-label="当前工程">D 大调《卡农》</span>
+        <div class="project-tools">
+          <button class="secondary" type="button" id="open-project">打开工程</button>
+          <button class="primary" type="button" id="save-project">保存工程</button>
+          <input type="file" id="project-file" accept=".tabletop" hidden>
+        </div>
+        <output id="project-status" class="project-status" aria-live="polite" hidden></output>
+      </header>
+      <section class="intro" aria-labelledby="title">
+        <div class="intro-main"><h1 id="title">用身边的声音演奏</h1><p>选一首熟悉的歌，录下杯子、钥匙或你的口哨，听它们重新演奏。</p></div>
+        <button type="button" class="secondary demo" id="demo"><span aria-hidden="true">♫</span> 加入示例音色</button>
+      </section>
+      <nav class="studio-entry" aria-label="开始一个编曲场景">
+        <button type="button" id="entry-canon"><i class="entry-icon" aria-hidden="true">♫</i><span><strong>卡农</strong><small>听多轨编曲 A/B</small></span><b aria-hidden="true">›</b></button>
+        <button type="button" id="entry-vocal"><i class="entry-icon" aria-hidden="true">∿</i><span><strong>夏雪冬花</strong><small>听人声修音三档</small></span><b aria-hidden="true">›</b></button>
+        <button type="button" id="entry-upload"><i class="entry-icon" aria-hidden="true">↑</i><span><strong>用自己的声音</strong><small>上传并自动分轨</small></span><b aria-hidden="true">›</b></button>
+      </nav>
+      <div class="workspace">
+        <aside class="library-column" aria-label="曲谱与素材">
+        <section class="panel score-panel" aria-labelledby="score-title">
+          <div class="section-head"><h2 id="score-title">样例曲子</h2><button class="text-button" id="import-midi" type="button">导入 MIDI</button><input id="midi-file" type="file" accept=".mid,.midi,audio/midi,audio/x-midi" hidden></div>
+          <div class="tracks" id="tracks" role="radiogroup" aria-label="选择曲子"></div>
+        </section>
+        <section class="panel sound-panel" aria-labelledby="sound-title">
+          <div class="section-head"><h2 id="sound-title">素材轨</h2><span class="counter" id="counter">0 / 3 轨</span></div>
+          <button type="button" class="secondary sound-upload" id="sound-upload">上传或拖入音频</button>
+          <input id="sound-files" type="file" accept="audio/*,.wav,.mp3,.m4a,.aac,.ogg,.webm,.flac" multiple hidden>
+          <output class="sound-feedback" id="sound-feedback" aria-live="polite" hidden></output>
+          <div id="slots" class="slots"></div>
+          <button type="button" class="text-button" id="add-track">＋ 新增音轨</button>
+          <details class="sample-shelf" id="sample-shelf"><summary>素材库</summary><div id="sample-bank" class="sample-bank"></div></details>
+        </section>
+        </aside>
+        <section class="panel timeline-panel" aria-labelledby="timeline-title">
+          <div class="section-head"><h2 id="timeline-title">多轨时间线</h2><span class="counter" id="clip-count">0 个片段</span></div>
+          <section class="arranger" aria-labelledby="arranger-title">
+            <div class="arranger-header">
+              <div class="arranger-brand"><span class="arranger-symbol" aria-hidden="true"><i></i><i></i><i></i></span><div>
+                <h3 id="arranger-title">编曲助手</h3><output id="arranger-model-status" aria-live="polite">离线编曲</output>
+              </div></div>
+              <div class="arranger-actions">
+                <label class="role-label"><select id="arranger-mode" aria-label="编曲模式"><option value="model" disabled>大模型</option><option value="local" selected>离线</option></select></label>
+                <button type="button" id="arranger-upload" class="secondary">上传声音</button>
+                <button type="button" id="arranger-assign" class="secondary">自动分配</button>
+              </div>
+            </div>
+            <div class="arranger-body">
+              <div class="arranger-composer">
+              <form id="arranger-form">
+                <div class="arranger-range">
+                  <label>从 <input id="arranger-start" type="number" value="4" min="0" step="0.1" required aria-label="修改起点（秒）"> 秒</label>
+                  <label>到 <input id="arranger-end" type="number" value="20" min="0.1" step="0.1" required aria-label="修改终点（秒）"> 秒</label>
+                  <button type="button" class="text-button" id="arranger-use-range">取曲谱选段</button>
+                </div>
+                <label for="arranger-instruction">你想听到什么变化？</label>
+                <textarea id="arranger-instruction" rows="3" maxlength="600" aria-label="编曲指令" placeholder="试试「主旋律接顺一点，伴奏轻一点」" required></textarea>
+                <div class="arranger-chips" id="arranger-examples" aria-label="填写示例指令"></div>
+              </form>
+                <div class="arranger-actions">
+                  <button type="submit" form="arranger-form" class="primary" id="arranger-render">生成对比</button>
+                  <button type="button" class="text-button" id="arranger-cancel" hidden>取消</button>
+                  <details class="arranger-connection" id="model-settings"><summary>模型接入</summary>
+                    <form id="arranger-connection-form" autocomplete="off">
+                      <label for="arranger-api-url">模型地址</label>
+                      <input id="arranger-api-url" type="url" placeholder="https://api.example.com/v1" maxlength="400" required spellcheck="false">
+                      <label for="arranger-api-key">API Key</label>
+                      <div class="arranger-key-field">
+                        <input id="arranger-api-key" type="password" placeholder="本机服务可留空" maxlength="512" autocomplete="off" spellcheck="false"
+                          aria-describedby="arranger-connection-note">
+                        <button type="button" class="text-button" id="arranger-show-key" aria-pressed="false">显示密钥</button>
+                      </div>
+                      <label for="arranger-api-model">模型名</label>
+                      <input id="arranger-api-model" type="text" placeholder="填写服务中的模型 ID" maxlength="120" required spellcheck="false">
+                      <p id="arranger-connection-note">支持兼容 Chat Completions 的地址。保存设置时保持离线，密钥仅保留在当前页面。</p>
+                      <div class="arranger-actions">
+                        <button type="submit" class="secondary" id="arranger-save-connection">保存设置</button>
+                        <output id="arranger-connection-status" aria-live="polite" hidden></output>
+                      </div>
+                    </form>
+                  </details>
+                </div>
+              </div>
+              <div class="arranger-monitor">
+                <div class="arranger-monitor-head"><h4>选段试听</h4><button type="button" id="arranger-demo" class="text-button">试听卡农示例</button></div>
+                <p id="arranger-preview-placeholder" class="hint">先生成一版修改，再切换 A 和 B 听差别。</p>
+                <div id="arranger-comparison" class="arranger-comparison" hidden>
+                  <div class="arranger-transport">
+                    <button type="button" class="secondary" id="arranger-play" aria-label="播放对比试听">播放</button>
+                    <div class="arranger-switch"><button type="button" id="arranger-a" aria-pressed="true">A 原版</button>
+                      <button type="button" id="arranger-b" aria-pressed="false">B 修改版</button></div>
+                    <output id="arranger-clock">0:00 / 0:00</output>
+                  </div>
+                  <div class="preview-wave"><canvas id="arranger-wave" width="570" height="33" aria-hidden="true"></canvas>
+                    <input type="range" id="arranger-seek" min="0" max="1000" value="0" aria-label="对比试听进度">
+                  </div>
+                  <p id="arranger-diff" class="hint"></p>
+                  <ul id="arranger-changes"></ul>
+                  <p id="arranger-model-message" class="hint" hidden></p>
+                  <div class="arranger-actions arranger-commit">
+                    <label><input type="checkbox" id="arranger-match" checked> 匹配响度</label>
+                    <label><input type="checkbox" id="arranger-loop"> 循环选段</label>
+                    <button type="button" class="secondary" id="arranger-apply">应用 B 到工程</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="arranger-footer">
+              <output id="arranger-status" aria-live="polite" hidden></output>
+              <button type="button" class="text-button" id="arranger-undo" hidden>撤销上次改编</button>
+            </div>
+          </section>
+          <details class="vocal-workbench" id="vocal-workbench">
+            <summary><span>人声修音台</span><small>锁定音高与音符起点</small></summary>
+            <div class="vocal-panel">
+              <div class="vocal-actions vocal-setup">
+                <button id="vocal-demo" class="secondary" type="button">试听《夏雪冬花》示例</button>
+                <label>声轨 <select id="vocal-track" aria-label="人声修音轨道"></select></label>
+                <label>从 <input id="vocal-start" type="number" min="0" step="0.1" value="0" aria-label="修音起点（秒）"> 秒</label>
+                <label>到 <input id="vocal-end" type="number" min="0.1" step="0.1" value="16" aria-label="修音终点（秒）"> 秒</label>
+                <button id="vocal-render" class="primary" type="button">生成三档试听</button>
+              </div>
+              <div id="vocal-preview" class="vocal-preview" hidden>
+                <div class="vocal-actions">
+                  <button id="vocal-play" class="secondary" type="button" aria-label="播放修音对比">播放</button>
+                  <div class="arranger-switch" aria-label="选择修音档位">
+                    <button id="vocal-a" type="button" aria-pressed="true">A 原版</button>
+                    <button id="vocal-b" type="button" aria-pressed="false">B 轻修</button>
+                    <button id="vocal-c" type="button" aria-pressed="false">C 连贯</button>
+                  </div>
+                  <label><input type="checkbox" id="vocal-match" checked> 匹配响度</label>
+                  <label><input type="checkbox" id="vocal-loop"> 循环选段</label>
+                  <output id="vocal-clock">0:00 / 0:00</output>
+                </div>
+                <div class="preview-wave"><canvas id="vocal-wave" width="740" height="33" aria-hidden="true"></canvas>
+                  <input id="vocal-seek" type="range" min="0" max="1000" value="0" aria-label="修音试听进度">
+                </div>
+                <p id="vocal-note" class="hint"></p>
+                <button id="vocal-apply" class="secondary" type="button">应用当前档</button>
+              </div>
+              <section id="vocal-pair-editor" class="vocal-pair" aria-labelledby="vocal-pair-title" hidden>
+                <div class="vocal-actions"><h4 id="vocal-pair-title">单独修一处换音</h4><output id="vocal-pair-name" aria-live="polite"></output>
+                  <button id="vocal-pair-previous" class="text-button" type="button">上一处</button>
+                  <button id="vocal-pair-next" class="text-button" type="button">下一处</button>
+                </div>
+                <p class="hint">在下方选相邻两个音。每个音标有原谱音高和起点。</p>
+                <div class="vocal-roll" aria-label="人声音符" tabindex="0"><div id="vocal-notes"></div></div>
+                <div class="vocal-actions">
+                  <label>衔接宽度 <input id="vocal-blend" type="range" min="15" max="120" step="1" value="79" aria-label="衔接宽度（毫秒）"><output id="vocal-blend-label">79 ms</output></label>
+                  <label>尾音保留 <input id="vocal-carry" type="range" min="20" max="88" step="1" value="76" aria-label="尾音保留比例"><output id="vocal-carry-label">76%</output></label>
+                  <button id="vocal-pair-play" class="secondary" type="button" disabled>试听这两个音</button>
+                </div>
+              </section>
+              <details class="vocal-flow">
+                <summary>修音工作流</summary>
+                <ol id="vocal-workflow-steps"></ol>
+                <div class="vocal-actions">
+                  <button id="vocal-undo" class="text-button" type="button" hidden>撤销上一步</button>
+                  <button id="vocal-export" class="text-button" type="button" hidden>导出工作流 JSON</button>
+                </div>
+              </details>
+              <output id="vocal-status" role="status" aria-live="polite" hidden></output>
+            </div>
+          </details>
+          <div class="clip-tools"><button class="secondary" id="clip-import" type="button">导入片段</button><input id="clip-file" type="file" accept="audio/*,.wav,.mp3,.m4a,.ogg,.webm,.flac" hidden><button class="secondary" id="clip-split" type="button">在游标处分割</button><button class="secondary" id="clip-glue" type="button">拼接</button><button class="text-button" id="clip-copy" type="button">复制</button><button class="text-button" id="clip-paste" type="button">粘贴</button><button class="text-button" id="clip-delete" type="button">删除</button><button class="text-button" id="clip-undo" type="button">撤销</button></div>
+          <section id="canon-demo" class="canon-demo" aria-label="卡农自动化试听">
+            <h3>卡农 · 三轨自动化试听</h3>
+            <ol id="canon-cues"></ol>
+          </section>
+          <div class="clip-options"><output id="clip-position">0.00 秒</output><label class="role-label">吸附 <select id="clip-snap" aria-label="片段吸附"><option value="0">关</option><option value="0.1" selected>0.1 秒</option><option value="0.25">0.25 秒</option><option value="1">1 秒</option></select></label><label class="role-label">缩放 <select id="clip-zoom" aria-label="时间线缩放"><option value="22">全局</option><option value="43" selected>标准</option><option value="80">细节</option><option value="150">精细</option></select></label><label class="option-feel"><input id="include-score" type="checkbox" checked> 同时混入曲谱编配</label><span id="live-monitor" class="live-monitor" hidden>实时监听</span></div>
+          <div id="clip-viewport" class="clip-viewport" aria-label="音频片段时间线">
+            <div id="clip-sheet" class="clip-sheet">
+              <div class="clip-rail">轨道</div><div id="clip-ruler" class="clip-ruler" aria-hidden="true"></div>
+              <span id="arranger-marker" class="arranger-marker" hidden aria-hidden="true"></span>
+              <span id="studio-range-marker" class="studio-range-marker" hidden aria-hidden="true"></span>
+              <span id="clip-playhead" class="clip-playhead" aria-hidden="true"></span>
+            </div>
+          </div>
+          <div class="clip-info"><output id="clip-selection"></output></div>
+          <section class="section-board" aria-labelledby="section-board-title">
+            <div class="section-board-head"><h3 id="section-board-title">时间线标记与选段</h3></div>
+            <div class="section-board-actions">
+              <label>入点 <input id="studio-range-start" type="number" min="0" step="0.01" value="0" aria-label="时间线选段入点"></label>
+              <button type="button" class="text-button" id="range-cursor-start">取播放头为入点</button>
+              <label>出点 <input id="studio-range-end" type="number" min="0" step="0.01" value="16" aria-label="时间线选段出点"></label>
+              <button type="button" class="text-button" id="range-cursor-end">取播放头为出点</button>
+            </div>
+            <div class="section-board-actions">
+              <button type="button" class="secondary" id="range-play">试听选段</button>
+              <label><input type="checkbox" id="range-loop"> 循环</label>
+              <button type="button" class="text-button" id="range-to-arranger">送到编曲助手</button>
+              <button type="button" class="text-button" id="range-to-vocal">送到人声修音</button>
+              <output id="range-clock" hidden>0:00 / 0:00</output>
+            </div>
+            <div class="section-board-actions">
+              <input id="marker-label" maxlength="32" placeholder="标记名（可选）" aria-label="时间线标记名">
+              <button type="button" class="secondary" id="marker-add">在播放头加标记</button>
+              <select id="marker-list" aria-label="时间线标记"><option value="">暂无标记</option></select>
+              <button type="button" class="text-button" id="marker-jump">跳转</button>
+              <button type="button" class="text-button" id="marker-delete">移除</button>
+            </div>
+            <output id="range-status" role="status" aria-live="polite" hidden></output>
+          </section>
+          <div class="session-tools"><button id="record-mix" class="secondary" type="button" disabled>录制试听</button><button id="print-arrangement" class="secondary" type="button" disabled>曲谱转音频片段</button><button id="export-project" class="secondary" type="button" disabled>导出 openDAW 工程</button></div>
+          <p id="status" class="status" role="status" aria-live="polite" hidden></p>
+          <section class="studio-editor" id="studio-editor" aria-label="自动化与路由">
+            <div class="studio-tabs">
+              <button type="button" id="show-automation" class="secondary" aria-controls="automation-view" aria-expanded="true">自动化</button>
+              <button type="button" id="show-routing" class="secondary">路由与总线效果器</button>
+            </div>
+            <div id="automation-view">
+              <div class="automation-controls">
+                <label>通道 <select id="automation-channel" aria-label="自动化通道"></select></label>
+                <label>参数 <select id="automation-target" aria-label="自动化参数"></select></label>
+                <output id="automation-current" aria-label="播放位置的自动化数值"></output>
+              </div>
+              <div id="automation-graph-home"><div class="automation-graph" id="automation-graph"><canvas id="automation-curve" width="720" height="130" aria-label="自动化曲线，点击建立控制点，拖动控制点调整数值"></canvas><i id="automation-cursor" aria-hidden="true"></i></div></div>
+              <div class="automation-controls point-controls">
+                <label>时间 <input type="number" id="automation-time" min="0" max="90" step="0.01" value="0" aria-label="控制点时间">秒</label>
+                <label>数值 <input type="number" id="automation-value" aria-label="控制点数值"></label>
+                <button class="secondary" type="button" id="automation-write">写入控制点</button>
+                <button class="text-button" type="button" id="automation-at-cursor">取播放头时间</button>
+                <button class="text-button" type="button" id="automation-delete" disabled>删除控制点</button>
+                <button class="text-button" type="button" id="automation-clear" disabled>清空曲线</button>
+              </div>
+            </div>
+          </section>
+        </section>
+        <aside class="panel inspector-panel" aria-labelledby="inspector-title">
+          <div class="section-head"><h2 id="inspector-title">轨道检查器</h2></div>
+          <div id="inspector-tracks"></div>
+          <div id="clip-inspector" class="clip-inspector" hidden>
+            <strong id="clip-inspector-name"></strong>
+            <label>起点 <input type="number" id="clip-start" min="0" max="90" step="0.01" aria-label="片段起点（秒）">秒</label>
+            <label>时长 <input type="number" id="clip-length" min="0.03" max="90" step="0.01" aria-label="片段时长（秒）">秒</label>
+            <label>淡入 <input type="number" id="clip-fade-in" min="0" max="90" step="0.01" aria-label="片段淡入（秒）">秒</label>
+            <label>淡出 <input type="number" id="clip-fade-out" min="0" max="90" step="0.01" aria-label="片段淡出（秒）">秒</label>
+            <label class="role-label">位置 <select id="clip-lane-picker" aria-label="片段所在轨道"></select></label>
+            <button type="button" class="secondary" id="clip-apply">应用片段设置</button>
+            <button type="button" class="text-button" id="show-wave-editor">打开波形编辑</button>
+          </div>
+        </aside>
+        <section class="panel editor-dock" id="editor-dock" aria-label="底部编辑区">
+          <div class="dock-bar">
+            <div class="dock-tabs" aria-label="选择编辑面板">
+              <button class="secondary" type="button" id="dock-piano" aria-controls="piano-view" aria-pressed="true">钢琴卷帘</button>
+              <button class="secondary" type="button" id="dock-wave" aria-controls="wave-editor" aria-pressed="false">波形编辑</button>
+              <button class="secondary" type="button" id="dock-mix" aria-controls="routing-view" aria-pressed="false">混音台</button>
+            </div>
+            <button type="button" class="text-button" id="dock-collapse" aria-controls="dock-content" aria-expanded="true">收起面板</button>
+          </div>
+          <div id="dock-content">
+          <div id="piano-view">
+          <div class="score-strip" id="score-strip" hidden>
+            <div class="strip-head"><div><strong id="score-strip-title"></strong><span id="score-meta"></span></div><span class="strip-legend"><i></i>旋律 <i></i>和声 <i></i>节奏</span></div>
+            <div class="segment-tools"><label>起点 <input type="number" id="section-start" min="0" step="0.1" aria-label="选段起点（秒）"> 秒</label><label>长度 <input type="number" id="section-length" min="0.1" max="90" step="0.1" aria-label="选段长度（秒）"> 秒</label><button type="button" class="secondary" id="apply-section">应用选段</button><button type="button" class="text-button" id="reset-section">还原选段</button><label class="role-label">吸附 <select id="snap" aria-label="音符节拍吸附"><option value="0">关</option><option value="1">1/4</option><option value="2">1/8</option><option value="4">1/16</option></select></label><button type="button" class="text-button" id="export-midi">导出 MIDI</button></div>
+            <div class="score-roll"><canvas id="score-roll" width="900" height="175" tabindex="0" aria-label="钢琴卷帘，点击音符选中，拖动可调整音高和位置"></canvas><span class="score-playhead" id="score-playhead" aria-hidden="true"></span></div>
+            <div class="note-tools">
+              <div class="note-actions"><strong id="note-status">钢琴卷帘</strong><button type="button" class="text-button" id="previous-note" aria-label="选中上一个音符">上一音符</button><button type="button" class="text-button" id="next-note" aria-label="选中下一个音符">下一音符</button><button type="button" class="secondary" id="add-note">添加音符</button><button type="button" class="text-button" id="undo-note" disabled>撤销</button></div>
+              <p id="roll-hint" class="roll-hint">点击选中音符，拖动调整位置和音高，双击空白添加音符。</p>
+              <div id="note-editor" class="note-editor" hidden><label>音高 <input type="number" min="0" max="127" id="note-pitch" aria-label="选中音符的 MIDI 音高"><span id="note-name"></span></label><label>位置 <input type="number" min="0" step="0.01" id="note-time" aria-label="选中音符的位置（秒）">秒</label><label>时值 <input type="number" min="0.03" step="0.01" id="note-length" aria-label="选中音符的时值（秒）">秒</label><label>力度 <input type="number" min="1" max="127" id="note-velocity" aria-label="选中音符的力度"></label><button type="button" class="secondary" id="apply-note">应用</button><button type="button" class="text-button remove-note" id="delete-note">删除</button></div>
+            </div>
+          </div>
+          </div>
+          <div id="wave-editor" hidden>
+            <p class="hint" id="wave-empty">选中时间线上的音频片段，即可查看波形并裁剪。</p>
+            <div id="wave-clip" hidden>
+              <div class="wave-editor-head"><strong id="wave-clip-name"></strong><output id="wave-clip-time"></output></div>
+              <div class="clip-waveform" id="wave-clip-shape"><canvas id="clip-detail-wave" width="1120" height="106" aria-label="片段波形，点击定位播放头"></canvas><i class="wave-fade-in" aria-hidden="true"></i><i class="wave-fade-out" aria-hidden="true"></i><span id="wave-clip-cursor" aria-hidden="true" hidden></span></div>
+              <div class="session-tools"><button type="button" class="secondary" id="trim-at-start">从播放头裁剪起点</button><button type="button" class="secondary" id="trim-at-end">从播放头裁剪终点</button></div>
+            </div>
+          </div>
+          <div id="routing-view" hidden>
+            <div class="section-head"><h2 id="mixer-title">轨道与总线</h2><button type="button" class="text-button" id="reset-mix">重置混音</button></div>
+            <div class="mix-dock">
+              <div class="mixer" id="mixer"></div>
+              <div class="bus-grid" id="bus-grid"></div>
+            </div>
+            <div class="routing-table" id="routing-table"><div class="routing-labels"><span>轨道</span><span>输出去向</span><span>发送到返回轨</span></div></div>
+            <div class="master-line"><span>主输出峰值</span><meter id="master-meter" min="0" max="1" value="0" aria-label="主输出峰值"></meter></div>
+          </div>
+          </div>
+        </section>
+        <section class="panel output" aria-labelledby="output-title">
+          <div class="output-head"><div><h2 id="output-title">演奏输出</h2><p class="hint" id="output-summary">选好曲子，加入至少一段声音，就可以生成演奏。</p></div><button class="primary" id="generate" type="button">生成演奏</button></div>
+          <div class="render-options">
+            <label>编配 <select id="render-mode" aria-label="编配方式"><option value="band">多轨编配</option><option value="solo">原声独奏</option></select></label>
+            <label class="option-speed">速度 <input id="render-speed" type="range" min="65" max="135" value="100" aria-label="演奏速度"><output id="speed-value">100%</output></label>
+            <label>空间 <select id="render-space" aria-label="混响空间"><option value="room">小房间</option><option value="dry">干声</option><option value="hall">大厅</option></select></label>
+            <label class="option-feel"><input id="render-feel" type="checkbox" checked> 自然律动</label>
+            <label>全曲移调 <select id="transpose" aria-label="全曲移调"><option value="-12">−12 半音</option><option value="-7">−7 半音</option><option value="-5">−5 半音</option><option value="-2">−2 半音</option><option value="0" selected>原调</option><option value="2">+2 半音</option><option value="5">+5 半音</option><option value="7">+7 半音</option><option value="12">+12 半音</option></select></label>
+          </div>
+          <div class="result" id="result" hidden>
+            <div class="transport"><button class="secondary download" id="download" type="button">下载混音</button></div>
+            <div class="wave-player"><canvas id="waveform" width="920" height="60" aria-hidden="true"></canvas><span class="playhead" id="playhead" aria-hidden="true"></span><input type="range" id="seek" min="0" max="1000" value="0" aria-label="演奏进度"></div>
+          </div>
+        </section>
+      </div>
+      <footer><span>声音在浏览器内处理</span><a href="./credits.html">曲谱、采样与开源鸣谢</a></footer>
+    </main>
+    <template id="slot-template">
+      <div class="slot">
+        <div class="slot-top"><div class="slot-glyph" aria-hidden="true"><i></i><i></i><i></i></div><div class="slot-info"><h3></h3><p></p></div><div class="slot-actions"><button type="button" class="text-button add-clip" hidden>上时间线</button><button type="button" class="text-button preview" hidden>试听</button><button type="button" class="secondary import-audio">上传</button><button type="button" class="record">录音</button><button type="button" class="text-button clear" hidden>移除</button></div></div>
+        <div class="slot-mix" hidden><canvas width="270" height="36" aria-hidden="true"></canvas><label class="role-label"><select class="role" aria-label="轨道角色"><option value="auto">自动配器</option><option value="lead">主旋律</option><option value="backing">和声</option><option value="drums">节奏</option></select></label><label class="role-label" hidden><select class="source-part" aria-label="跟随曲谱声部"></select></label></div>
+        <details class="trim" hidden><summary>裁剪素材</summary><div class="trim-controls"><label>起点 <input class="trim-start" type="range" min="0" max="100" value="0"><output>0.00 秒</output></label><label>终点 <input class="trim-end" type="range" min="0" max="100" value="100"><output></output></label></div></details>
+        <input class="file-input" type="file" accept="audio/*,.wav,.mp3,.m4a,.ogg,.webm,.flac" hidden>
+      </div>
+    </template>
+    <template id="mixer-template"><section class="channel"><div class="channel-title"><i aria-hidden="true"></i><h3></h3></div><div class="channel-switches"><button class="secondary mute" type="button" aria-pressed="false">静音</button><button class="secondary solo" type="button" aria-pressed="false">独听</button><button class="text-button stem" type="button">分轨 WAV</button></div><label class="channel-volume">音量 <input class="volume" type="range" min="0" max="125" value="100"><output>100%</output></label><div class="channel-controls"><label>声像 <input class="pan" type="range" min="-100" max="100" value="0"><output>居中</output></label><label title="移调作用于曲谱音符">移调 <input class="pitch" type="number" min="-24" max="24" value="0" step="1">半音</label><label>错位 <input class="offset" type="number" min="-1000" max="1000" value="0" step="10">毫秒</label></div><details class="mix-fades"><summary>淡入淡出</summary><div class="channel-controls"><label>淡入 <input class="fade-in" type="number" min="0" max="8" value="0" step="0.1">秒</label><label>淡出 <input class="fade-out" type="number" min="0" max="8" value="0" step="0.1">秒</label></div></details><details class="track-effects"><summary>效果链 <span></span></summary><div class="effects-list"></div><div class="effect-add"><label class="role-label"><select class="effect-type"></select></label><button class="secondary add-effect" type="button">添加</button></div></details></section></template>
+    <template id="route-template"><div class="route-row"><span></span><select class="route-output"><option value="master">直接到主输出</option><option value="group">编组总线</option></select><label><input class="route-send" type="range" min="0" max="100" value="0"><output>0%</output></label></div></template>
+    <template id="bus-template"><section class="channel bus-channel"><div class="channel-title"><i aria-hidden="true"></i><h3></h3></div><div class="bus-destination"></div><label class="channel-volume">音量 <input class="bus-fader" type="range" min="0" max="125" value="100"><output>100%</output></label><meter min="0" max="1" value="0"></meter></section></template>
+  </body>
+</html>
