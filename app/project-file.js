@@ -1,7 +1,7 @@
 import { effectCatalog, isAutomatableEffect } from './effects.js';
 import { DEFAULT_TRACK_COUNT, MAX_PROJECT_SECONDS, MAX_TRACK_COUNT } from './project-limits.js';
-import { arrangerEditLimit, validArrangementEdit } from './arranger.js';
-import { validVocalRepair, vocalWorkflowLimit } from './vocal-repair.js';
+import { arrangerEditLimit, validArrangementEdit } from './agent/arranger.js';
+import { validVocalRepair, vocalWorkflowLimit } from './agent/vocal-repair.js';
 
 const projectSizeLimit = 512 * 1024 * 1024;
 const projectFormat = 'tabletop-melody';

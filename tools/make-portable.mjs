@@ -1,15 +1,16 @@
 import { readFile, readdir, writeFile } from 'node:fs/promises';
 
-const read = path => readFile(new URL(`./dist/${path}`, import.meta.url), 'utf8');
+const appRoot = new URL('../app/', import.meta.url);
+const read = path => readFile(new URL(path, appRoot), 'utf8');
 const [html, styles, vendor, vendorLicense, audio, app, credits, fades, fadesLicense, effects, timeline, transport, peaks, zip, zipLicense, dawProject, mixEngine, automation, canonDemoCode, projectFile, limits, songKitCode, arrangerCode, arrangerModelCode, vocalCode] = await Promise.all([
   read('index.html'), read('styles.css'), read('vendor/midi.js'), read('vendor/midi.LICENSE'),
   read('audio.js'), read('app.js'), read('credits.html'), read('vendor/waveform-fades.js'), read('vendor/waveform-playlist.LICENSE'),
   read('effects.js'), read('timeline.js'), read('transport.js'),
-  read('vendor/waveform-peaks.js'), read('vendor/fflate.js'), read('vendor/fflate.LICENSE'), read('dawproject.js'), read('mix-engine.js'), read('automation.js'), read('canon-demo.js'), read('project-file.js'), read('project-limits.js'), read('instrument-kits.js'), read('arranger.js'), read('arranger-model.js'), read('vocal-repair.js'),
+  read('vendor/waveform-peaks.js'), read('vendor/fflate.js'), read('vendor/fflate.LICENSE'), read('dawproject.js'), read('mix-engine.js'), read('automation.js'), read('canon-demo.js'), read('project-file.js'), read('project-limits.js'), read('instrument-kits.js'), read('agent/arranger.js'), read('agent/arranger-model.js'), read('agent/vocal-repair.js'),
 ]);
-const filenames = (await readdir(new URL('./dist/assets/', import.meta.url))).filter(name => /\.(mid|mp3|flac|wav)$/i.test(name));
+const filenames = (await readdir(new URL('assets/', appRoot))).filter(name => /\.(mid|mp3|flac|wav)$/i.test(name));
 const assets = Object.fromEntries(await Promise.all(filenames.map(async filename => [
-  filename, (await readFile(new URL(`./dist/assets/${filename}`, import.meta.url))).toString('base64'),
+  filename, (await readFile(new URL(`assets/${filename}`, appRoot))).toString('base64'),
 ])));
 const creditPanel = credits.match(/<article[\s\S]*?<\/article>/)?.[0];
 if (!creditPanel) throw new Error('Missing credits');
@@ -24,4 +25,4 @@ const portable = html
   .replace('href="./credits.html"', 'href="#credits"')
   .replace('</main>', () => `${creditPanel.replace(/<a href="\.\/vendor\/[^"/]+\.LICENSE">[^<]*<\/a>/g, '')}</main>`)
   .replace('</body>', () => `<script>\nglobalThis.embeddedAssets = ${JSON.stringify(assets)};\n/*\n${fadesLicense}\n*/\n${[limits, fades, peaks, effects, mixEngine, audio, timeline, transport, automation, dawProject, canonDemoCode, arrangerModelCode, arrangerCode, vocalCode, projectFile, songKitCode, app].map(inlineModule).join('\n')}\n</script>\n</body>`);
-await writeFile(new URL('./Tabletop%20Melody.html', import.meta.url), portable, 'utf8');
+await writeFile(new URL('../Tabletop%20Melody.html', import.meta.url), portable, 'utf8');

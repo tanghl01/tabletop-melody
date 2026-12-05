@@ -1,4 +1,4 @@
-import { MAX_PROJECT_SECONDS, MAX_TRACK_COUNT } from './project-limits.js';
+import { MAX_PROJECT_SECONDS, MAX_TRACK_COUNT } from '../project-limits.js';
 
 export const vocalWorkflowLimit = 48;
 export const vocalPresets = {

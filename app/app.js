@@ -9,9 +9,9 @@ import { canonCues, configureCanonDemo } from './canon-demo.js';
 import { readTabletopProject, writeTabletopProject } from './project-file.js';
 import { DEFAULT_TRACK_COUNT, MAX_PROJECT_SECONDS, MAX_TRACK_COUNT } from './project-limits.js';
 import { songInstruments, songKits, songLevels } from './instrument-kits.js';
-import { arrangerEditLimit, arrangerRoles, compareGains, editArrangement, parseArrangementRequest, suggestArrangement } from './arranger.js';
-import { arrangerConnectionSettings, arrangerLayerNames, arrangerSystemPrompt, explicitArrangerRange, makePlannedArrangement, validateArrangerModelPlan } from './arranger-model.js';
-import { applyVocalRepairs, canTuneVocal, isVocalPair, validVocalRepair, vocalPresets, vocalWorkflowLimit } from './vocal-repair.js';
+import { arrangerEditLimit, arrangerRoles, compareGains, editArrangement, parseArrangementRequest, suggestArrangement } from './agent/arranger.js';
+import { arrangerConnectionSettings, arrangerLayerNames, arrangerSystemPrompt, explicitArrangerRange, makePlannedArrangement, validateArrangerModelPlan } from './agent/arranger-model.js';
+import { applyVocalRepairs, canTuneVocal, isVocalPair, validVocalRepair, vocalPresets, vocalWorkflowLimit } from './agent/vocal-repair.js';
 
 const builtIn = [
   { id: 'canon', name: 'D 大调《卡农》', subtitle: '帕赫贝尔 · 效果演示片段', file: 'canon.mid', accompany: 'canon', seconds: 28, profile: 'calm' },

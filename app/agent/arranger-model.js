@@ -1,4 +1,4 @@
-import { MAX_TRACK_COUNT } from './project-limits.js';
+import { MAX_TRACK_COUNT } from '../project-limits.js';
 
 export const arrangerLayerNames = { strings: '弦乐合奏', cello: '大提琴', nylon: '尼龙弦吉他' };
 export const arrangerModelFields = Object.freeze({

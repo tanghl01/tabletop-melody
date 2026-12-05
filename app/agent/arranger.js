@@ -1,4 +1,4 @@
-import { MAX_PROJECT_SECONDS, MAX_TRACK_COUNT } from './project-limits.js';
+import { MAX_PROJECT_SECONDS, MAX_TRACK_COUNT } from '../project-limits.js';
 import { arrangerModelFields, explicitArrangerRange } from './arranger-model.js';
 
 export const arrangerRoles = { lead: '主旋律', backing: '伴奏', drums: '打击', auto: '自动' };

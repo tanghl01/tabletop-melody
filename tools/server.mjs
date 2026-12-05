@@ -6,13 +6,13 @@ import { homedir } from 'node:os';
 import { extname, resolve, sep } from 'node:path';
 import { pipeline } from 'node:stream/promises';
 import { fileURLToPath } from 'node:url';
-import { MAX_PROJECT_SECONDS, MAX_TRACK_COUNT } from './dist/project-limits.js';
-import { arrangerSystemPrompt, validateArrangerModelPlan } from './dist/arranger-model.js';
+import { MAX_PROJECT_SECONDS, MAX_TRACK_COUNT } from '../app/project-limits.js';
+import { arrangerSystemPrompt, validateArrangerModelPlan } from '../app/agent/arranger-model.js';
 
 const port = Number(process.env.TABLETOP_PORT || 4187);
 const host = '127.0.0.1';
 const allowedHosts = new Set([`${host}:${port}`, `localhost:${port}`]);
-const root = fileURLToPath(new URL('./dist/', import.meta.url));
+const root = fileURLToPath(new URL('../app/', import.meta.url));
 const model = ['deepseek-flash', 'deepseek-v4-pro'].includes(process.env.TABLETOP_MODEL) ? process.env.TABLETOP_MODEL : 'deepseek-flash';
 const apiKey = process.env.DEEPSEEK_API_KEY?.trim();
 const providerChoice = process.env.TABLETOP_PROVIDER;

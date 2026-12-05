@@ -19,7 +19,7 @@ if (!await appIsRunning()) {
   const deadline = Date.now() + 8000;
   while (!await appIsRunning()) {
     if (startupError || Date.now() > deadline) {
-      console.error('Tabletop Melody 无法启动。请检查 4187 端口，或在终端运行 node server.mjs。');
+      console.error('Tabletop Melody 无法启动。请检查 4187 端口，或从项目根目录运行 node tools/server.mjs。');
       process.exit(1);
     }
     await new Promise(resolve => setTimeout(resolve, 180));

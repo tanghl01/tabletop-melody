@@ -4,7 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#f6f7fa">
-    <meta name="description" content="录下身边的声音，用它们演奏一段旋律。">
+    <meta name="description" content="Tabletop Melody 编曲智能体。用自己的声音和一句话生成可试听、可编辑的编曲方案。">
     <title>Tabletop Melody</title>
     <link rel="stylesheet" href="./styles.css">
     <script defer src="./vendor/midi.js"></script>
@@ -30,7 +30,7 @@
         <output id="project-status" class="project-status" aria-live="polite" hidden></output>
       </header>
       <section class="intro" aria-labelledby="title">
-        <div class="intro-main"><h1 id="title">用身边的声音演奏</h1><p>选一首熟悉的歌，录下杯子、钥匙或你的口哨，听它们重新演奏。</p></div>
+        <div class="intro-main"><h1 id="title">声音编曲智能体</h1><p>录下身边的声音，用一句话改编选段，试听满意后再应用到工程。</p></div>
         <button type="button" class="secondary demo" id="demo"><span aria-hidden="true">♫</span> 加入示例音色</button>
       </section>
       <nav class="studio-entry" aria-label="开始一个编曲场景">
@@ -59,7 +59,7 @@
           <section class="arranger" aria-labelledby="arranger-title">
             <div class="arranger-header">
               <div class="arranger-brand"><span class="arranger-symbol" aria-hidden="true"><i></i><i></i><i></i></span><div>
-                <h3 id="arranger-title">编曲助手</h3><output id="arranger-model-status" aria-live="polite">离线编曲</output>
+                <h3 id="arranger-title">编曲智能体</h3><output id="arranger-model-status" aria-live="polite">离线编曲</output>
               </div></div>
               <div class="arranger-actions">
                 <label class="role-label"><select id="arranger-mode" aria-label="编曲模式"><option value="model" disabled>大模型</option><option value="local" selected>离线</option></select></label>
@@ -210,7 +210,7 @@
             <div class="section-board-actions">
               <button type="button" class="secondary" id="range-play">试听选段</button>
               <label><input type="checkbox" id="range-loop"> 循环</label>
-              <button type="button" class="text-button" id="range-to-arranger">送到编曲助手</button>
+              <button type="button" class="text-button" id="range-to-arranger">送到编曲智能体</button>
               <button type="button" class="text-button" id="range-to-vocal">送到人声修音</button>
               <output id="range-clock" hidden>0:00 / 0:00</output>
             </div>

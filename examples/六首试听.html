@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>曲目试听 · Tabletop Melody</title>
+  <link rel="stylesheet" href="../app/styles.css">
+  <style>
+    .listen-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+    .listen-grid article{padding:15px}.listen-grid audio{display:block;width:100%;height:42px;margin-top:13px}
+    .listen-grid small{display:block;font-size:.83rem;color:var(--muted);margin-top:7px;line-height:1.55}
+    .listen-grid .hint{margin-top:8px}
+    @media(max-width:900px){.listen-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+    @media(max-width:570px){.listen-grid{grid-template-columns:1fr}}
+  </style>
+</head>
+<body><main class="studio">
+  <header class="topbar"><a class="brand" href="../Tabletop%20Melody.html"><span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span>Tabletop Melody</a><a class="secondary" href="../Tabletop%20Melody.html">打开工作台</a></header>
+  <section class="intro"><div><h1>样例曲目试听</h1><p>从头试听整首曲目，或在工作台编辑音符和分轨。</p></div></section>
+  <div class="listen-grid">
+    <article class="panel"><h2>あなたに出会わなければ ～夏雪冬花～</h2><p class="hint">Aimer · 哼唱连奏修订版</p><small>真人闭口哼唱 · 三角钢琴 · 尼龙弦吉他</small><audio controls preload="none" src="./audio/夏雪冬花-哼唱连奏修订版.mp3" aria-label="试听夏雪冬花哼唱连奏修订完整版"></audio><p class="hint">26 秒选段</p><audio controls preload="none" src="./audio/夏雪冬花-试听.wav" aria-label="试听夏雪冬花选段"></audio></article>
+    <article class="panel"><h2>D 大调《卡农》</h2><p class="hint">帕赫贝尔 · 完整版</p><small>三把实录小提琴 · 约 3 分 57 秒</small><audio controls preload="none" src="./audio/卡农-完整版.mp3" aria-label="试听卡农完整版"></audio><p class="hint">原工作台试听片段</p><audio controls preload="none" src="./audio/卡农-试听.wav" aria-label="试听卡农选段"></audio></article>
+    <article class="panel"><h2>冬风</h2><p class="hint">肖邦 · 完整版</p><small>三角钢琴 · 左右手分轨</small><audio controls preload="none" src="./audio/冬风-完整版.mp3" aria-label="试听冬风完整版"></audio></article>
+    <article class="panel"><h2>Talking to the Moon</h2><p class="hint">Bruno Mars · 完整版</p><small>柔和电钢琴 · 三角钢琴 · 指弹贝斯 · 弦乐合奏</small><audio controls preload="none" src="./audio/Talking to the Moon-完整版.mp3" aria-label="试听 Talking to the Moon 完整版"></audio></article>
+    <article class="panel"><h2>我不配</h2><p class="hint">周杰伦 · 完整版</p><small>三角钢琴 · 电钢琴 · 尼龙弦吉他 · 大提琴</small><audio controls preload="none" src="./audio/我不配-完整版.mp3" aria-label="试听我不配完整版"></audio></article>
+    <article class="panel"><h2>LAST STARDUST</h2><p class="hint">Aimer · 完整加长编配</p><small>三角钢琴左右手 · 大提琴 · 弦乐合奏</small><audio controls preload="none" src="./audio/LAST STARDUST-完整版.mp3" aria-label="试听 LAST STARDUST 完整加长编配"></audio></article>
+    <article class="panel"><h2>残響散歌</h2><p class="hint">Aimer · 完整版</p><small>过载电吉他 · 指弹贝斯 · 原声鼓组 · 长号 · 清音电吉他</small><audio controls preload="none" src="./audio/残響散歌-完整版.mp3" aria-label="试听残響散歌完整版"></audio></article>
+  </div>
+  <footer><span>按播放键试听，右上方可进入录音和配器。</span><a href="../app/credits.html">曲谱、采样与开源鸣谢</a></footer>
+</main>
+<script>
+const players = [...document.querySelectorAll('audio')];
+for (const player of players) player.addEventListener('play', () => players.filter(item => item !== player).forEach(item => item.pause()));
+</script>
+</body>
+</html>
