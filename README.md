@@ -12,6 +12,34 @@ Tabletop Melody 是一个把身边的声音编成曲子的**编曲智能体**。
 
 大模型可以按听感描述调整各轨，还能在同一选段内给前半和后半安排不同变化。工作台校验编曲计划后在本机渲染。
 
+## 安装与启动
+
+准备 Node.js 和支持 Web Audio 的浏览器。通过本机地址打开时，可以录音、导入素材、编辑工程，并使用选定的模型接口。
+
+### Windows
+
+在 PowerShell 中运行：
+
+```powershell
+git clone https://github.com/tanghl01/tabletop-melody.git
+cd tabletop-melody
+node tools/server.mjs
+```
+
+也可以在仓库目录运行 `.\tools\启动桌上旋律.cmd`。打开 [本机工作台](http://127.0.0.1:4187/)，允许浏览器使用麦克风。
+
+### Linux
+
+在终端中运行：
+
+```bash
+git clone https://github.com/tanghl01/tabletop-melody.git
+cd tabletop-melody
+node tools/server.mjs
+```
+
+打开 [本机工作台](http://127.0.0.1:4187/)。两种系统都可以直接打开 [Tabletop Melody.html](Tabletop%20Melody.html) 做本机编排和试听。需要录音或使用预设模型转发时，从本机服务入口打开。
+
 ## 用自己的声音编一版卡农
 
 用自己的哼声和木桌敲击演奏卡农，再让大模型编排 **8–14 秒**。想要的听感是哼声先近后远，木击保持原样，弦乐只在后半段进来。开始前确认工作台的「大模型」已可选。接入方式见 [模型接入参考](#模型接入参考)。
@@ -85,18 +113,12 @@ Tabletop Melody 是一个把身边的声音编成曲子的**编曲智能体**。
 | --- | --- |
 | 「大模型」是灰色 | 填好模型 ID 和 API Key 后点「保存设置」。如果刚刷新过页面，重新输入密钥并保存。 |
 | 无法访问地址或出现跨域错误 | 用本机工作台打开，重新选择服务商以恢复默认地址，再填密钥并保存。本机工作台会自动转发固定的预设地址。自定义网关需要在网关上开启浏览器跨域访问。 |
-| HTTP 401、403 或 429 | 核对服务商和密钥，再检查模型访问权限、地区或 API 额度。 |
+| HTTP 401、403 或 429 | 核对服务商和密钥，查看模型访问权限、地区和接口限流提示。 |
 | 模型未返回完整的编曲计划 | 缩短指令或选段，或换一个能稳定输出 JSON 的文本模型，再生成一次。 |
 
 已有的环境变量方式也可继续用。DeepSeek 对应 `TABLETOP_PROVIDER=deepseek` 和 `DEEPSEEK_API_KEY`。内置 llama.cpp 方式需显式设置 `TABLETOP_PROVIDER=local`，并将 `TABLETOP_RUNTIME_DIR` 指向包含 `llama/llama-server.exe` 和 `qwen2.5-3b-instruct-q4_k_m.gguf` 的目录。第一次生成时才会加载模型。
 
-## 本地开发
-
-直接打开独立 HTML 可以试听。录音时建议用 localhost 启动。Windows 可运行 `tools/启动桌上旋律.cmd`，也可以在项目目录运行下面的命令，再访问 [本机工作台](http://127.0.0.1:4187/)。
-
-```bash
-node tools/server.mjs
-```
+## 源码与便携 HTML
 
 修改前端源码后，用下面的命令重新生成带嵌入素材的独立 HTML。开发时也可以直接通过本机服务访问 `app/` 里的工作台。
 
